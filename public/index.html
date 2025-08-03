@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Convertisseur YouTube vers MP3 rapide avec file d'attente, suivi en temps réel, et multi-conversions." />
+    <meta name="robots" content="index, follow" />
+    <title>LUX CONVERTER - YouTube to MP3</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1f2937, #111827);
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+        h1, h2 {
+            color: #60a5fa;
+            text-shadow: 0 0 8px #3b82f6;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        #container {
+            display: flex;
+            gap: 2rem;
+            max-width: 1000px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        #app {
+            background: #111827;
+            padding: 2rem 2.5rem;
+            border-radius: 15px;
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3);
+        }
+        #inputText {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            outline: none;
+            transition: box-shadow 0.3s ease;
+        }
+        #inputText:focus {
+            box-shadow: 0 0 8px #3b82f6;
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: #3b82f6;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, box-shadow 0.3s;
+        }
+        button:hover:not(:disabled) {
+            background-color: #2563eb;
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.5);
+        }
+        button:disabled {
+            background-color: #4b5563;
+            cursor: not-allowed;
+        }
+        #status {
+            font-size: 0.95rem;
+            min-height: 1.4rem;
+            text-align: center;
+            color: #f9fafb;
+        }
+        #infoCard {
+            background: #1f2937;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            width: 280px;
+            color: #9ca3af;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 16px rgba(96,165,250,0.3);
+            font-family: monospace;
+            min-height: 180px;
+        }
+        #infoCard h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            color: #60a5fa;
+            text-shadow: 0 0 6px #3b82f6;
+        }
+        #infoCard div {
+            margin-bottom: 0.5rem;
+        }
+        #infoCard strong {
+            display: inline-block;
+            width: 110px;
+            color: #cbd5e1;
+        }
+        /* Liste des tâches */
+        #conversionList {
+            margin-top: 1rem;
+            max-width: 640px;
+            width: 100%;
+            background: #111827;
+            padding: 1rem;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3);
+            color: #80aaff;
+            font-family: monospace;
+        }
+        #conversionList h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            color: #60a5fa;
+            font-weight: 700;
+            text-shadow: 0 0 8px #3b82f6;
+        }
+        .task-card {
+            background: #22283b;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            color: #80aaff;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        /* Compteurs */
+        #counters {
+            margin-top: 1rem;
+            color: #60a5fa;
+            font-weight: 600;
+            font-size: 1rem;
+            text-align: center;
+        }
+        /* FAQ */
+        #faq {
+            max-width: 940px;
+            margin-top: 3rem;
+            background: #111827;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3);
+            color: #cbd5e1;
+        }
+        #faq h2 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        #faq dl {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        #faq dt {
+            font-weight: 700;
+            color: #60a5fa;
+            margin-top: 1rem;
+            cursor: pointer;
+        }
+        #faq dd {
+            margin-left: 1rem;
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+<h1>LUX CONVERTER</h1>
+<h2>VIDEO TO AUDIO - YouTube vers MP3 (max 5 conversions simultanées)</h2>
+<div id="container">
+    <div id="app">
+        <input type="text" id="inputText" placeholder="Collez l’URL YouTube ici" autocomplete="off" />
+        <button id="convertBtn">Convertir</button>
+        <div id="status"></div>
+        <div id="counters">
+            Utilisateurs actifs : <span id="userCount">0</span><br />
+            Total clics : <span id="clickCount">0</span>
+        </div>
+    </div>
+    <div id="infoCard">
+        <h3>Détails de la conversion sélectionnée</h3>
+        <div><strong>Statut :</strong> <span id="statusText">En attente</span></div>
+        <div><strong>Temps écoulé :</strong> <span id="elapsedTime">00:00</span></div>
+        <div><strong>Progression (temps) :</strong> <span id="progress">N/A</span></div>
+        <div><strong>Taille fichier :</strong> <span id="fileSize">N/A</span></div>
+        <div><strong>Qualité audio :</strong> <span id="quality">N/A</span></div>
+        <div><strong>Conversions simultanées max :</strong> 5</div>
+        <div><strong>Conversions actives :</strong> <span id="activeCount">0</span></div>
+    </div>
+</div>
+
+<div id="conversionList">
+    <h3>Conversions en cours</h3>
+    <div id="tasksContainer">
+        <!-- Tâches affichées ici -->
+    </div>
+</div>
+
+<!-- FAQ Section -->
+<section id="faq">
+    <h2>FAQ - Questions fréquentes</h2>
+    <dl>
+        <dt>Quelle est la durée maximale pour une conversion ?</dt>
+        <dd>Il n'y a pas de limite stricte. Le convertisseur peut traiter des vidéos longues, mais la durée dépendra des ressources serveur et de la bande passante.</dd>
+
+        <dt>Le fichier MP3 est-il stocké sur le serveur ?</dt>
+        <dd>Non, il est supprimé automatiquement immédiatement après son téléchargement pour protéger la confidentialité et éviter de saturer l'espace.</dd>
+
+        <dt>Dans quel format est convertie la vidéo ?</dt>
+        <dd>Au format MP3, qualité haute (~192 kbps) pour un bon compromis entre taille et qualité sonore.</dd>
+
+        <dt>Dois-je attendre la conversion pour télécharger ?</dt>
+        <dd>La conversion se fait en tâche de fond. Un suivi temps réel t'informe. Une fois terminée, le téléchargement démarre automatiquement.</dd>
+
+        <dt>Le service est-il gratuit ?</dt>
+        <dd>Ce convertisseur est pensé pour usage personnel et éducatif. L'hébergement et la configuration serveur impactent le coût.</dd>
+
+        <dt>Respecte-t-il la législation sur les droits d'auteur ?</dt>
+        <dd>C'est éducatif. Assure-toi de toujours respecter les lois locales sur la conversion et le téléchargement de contenu.</dd>
+
+        <dt>Existe-t-il une limite de taille ou d’usage ?</dt>
+        <dd>Des limites peuvent être ajoutées localement pour éviter la surcharge. Par défaut, il n'y a pas de blocage.</dd>
+    </dl>
+</section>
+
+<script src="https://cdn.socket.io/4.7.1/socket.io.min.js"></script>
+<script>
+    const socket = io();
+
+    // Eléments DOM principaux
+    const btn = document.getElementById('convertBtn');
+    const input = document.getElementById('inputText');
+    const statusElem = document.getElementById('status');
+    const statusText = document.getElementById('statusText');
+    const elapsedTimeElem = document.getElementById('elapsedTime');
+    const progressElem = document.getElementById('progress');
+    const fileSizeElem = document.getElementById('fileSize');
+    const qualityElem = document.getElementById('quality');
+    const userCountElem = document.getElementById('userCount');
+    const clickCountElem = document.getElementById('clickCount');
+    const activeCountElem = document.getElementById('activeCount');
+
+    const tasksContainer = document.getElementById('tasksContainer');
+
+    const maxConcurrent = 5;
+    let activeConversions = new Map(); // id -> task info
+    let selectedTaskId = null;
+
+    let timers = new Map(); // taskId -> interval timer
+
+    // Mise à jour compteur conversions actives
+    function updateActiveCount() {
+        activeCountElem.textContent = activeConversions.size.toString();
+    }
+
+    // Affichage/rafraîchissement de la liste des tâches
+    function renderTasks() {
+        tasksContainer.innerHTML = '';
+        activeConversions.forEach((task, id) => {
+            const div = document.createElement('div');
+            div.classList.add('task-card');
+            div.style.border = id === selectedTaskId ? '2px solid #60a5fa' : 'none';
+            div.title = 'Cliquez pour sélectionner';
+            div.innerHTML = `
+          <div><strong>URL :</strong> ${task.url}</div>
+          <div><strong>Statut :</strong> ${task.status}</div>
+          <div><strong>Temps écoulé :</strong> ${task.elapsed || '00:00'}</div>
+          <div><strong>Progression :</strong> ${task.progress || 'N/A'}</div>
+        `;
+            div.onclick = () => {
+                selectedTaskId = id;
+                showTaskDetails(id);
+                renderTasks();
+            };
+            tasksContainer.appendChild(div);
+        });
+    }
+
+    // Affiche détails sélectionnés dans carte info
+    function showTaskDetails(id) {
+        if (!id || !activeConversions.has(id)) {
+            // Reset
+            statusText.textContent = 'En attente';
+            elapsedTimeElem.textContent = '00:00';
+            progressElem.textContent = 'N/A';
+            fileSizeElem.textContent = 'N/A';
+            qualityElem.textContent = 'N/A';
+            return;
+        }
+        const t = activeConversions.get(id);
+        statusText.textContent = t.status || 'N/A';
+        elapsedTimeElem.textContent = t.elapsed || '00:00';
+        progressElem.textContent = t.progress || 'N/A';
+        fileSizeElem.textContent = t.fileSize || 'N/A';
+        qualityElem.textContent = t.quality || 'N/A';
+    }
+
+    // Création unique d'un id de tâche côté client:
+    function generateTaskId() {
+        return `task_${Math.random().toString(36).slice(2,12)}`;
+    }
+
+    // Ajout d'une nouvelle tâche côté client et initialisation timer
+    function createNewTask(url) {
+        const id = generateTaskId();
+        activeConversions.set(id, {
+            url,
+            status: 'En attente',
+            elapsed: '00:00',
+            progress: 'N/A',
+            fileSize: 'N/A',
+            quality: 'N/A'
+        });
+
+        // Timer mise à jour temps écoulé
+        let startTime = Date.now();
+        if (timers.has(id)) clearInterval(timers.get(id));
+        timers.set(id, setInterval(() => {
+            const diff = Date.now() - startTime;
+            const m = Math.floor(diff / 60000).toString().padStart(2,'0');
+            const s = Math.floor((diff % 60000)/1000).toString().padStart(2,'0');
+            let t = activeConversions.get(id);
+            if (t) {
+                t.elapsed = `${m}:${s}`;
+                if (id === selectedTaskId) showTaskDetails(id);
+            }
+        }, 1000));
+
+        updateActiveCount();
+        renderTasks();
+        return id;
+    }
+
+    // Supprimer une tâche côté client + timer associé
+    function removeTask(id) {
+        if (!id) return;
+        if (timers.has(id)) {
+            clearInterval(timers.get(id));
+            timers.delete(id);
+        }
+        activeConversions.delete(id);
+        if (selectedTaskId === id) selectedTaskId = null;
+        updateActiveCount();
+        renderTasks();
+        showTaskDetails(selectedTaskId);
+    }
+
+    // VARIABLES PER-TACHE pour router les messages de Socket.IO
+    const taskMap = new Map(); // taskIdClient -> taskIdServer
+
+    btn.addEventListener('click', () => {
+        const url = input.value.trim();
+        if (!url) {
+            statusElem.textContent = "Veuillez saisir une URL valide.";
+            return;
+        }
+        if (activeConversions.size >= maxConcurrent) {
+            statusElem.textContent = `Limite de ${maxConcurrent} conversions simultanées atteinte. Veuillez patienter.`;
+            return;
+        }
+
+        // Compteur global clics
+        socket.emit('clickEvent');
+
+        btn.disabled = true;
+        statusElem.textContent = "Démarrage de la conversion...";
+
+        // Créer tâche client locale
+        const clientTaskId = createNewTask(url);
+
+        // Envoyer la demande de conversion
+        socket.emit('startConversion', url);
+
+        // Mémoriser mapping temporaire (on suppose un seul client, on relie par url)
+        taskMap.set(clientTaskId, url);
+
+        // Remet bouton actif uniquement si convert terminé/erreur (voir plus bas)
+    });
+
+    // Variables pour router les messages à la bonne tâche
+    let lastTaskUrl = null;
+
+    socket.on('conversionUpdate', (msg) => {
+        statusElem.textContent = msg;
+
+        // Chercher tâche en cours la plus récente (simple approche)
+        let lastId = [...activeConversions.keys()].pop();
+        if (!lastId) return;
+
+        let task = activeConversions.get(lastId);
+        if (!task) return;
+
+        task.status = msg;
+
+        // Extraction temps et taille
+        let timeMatch = msg.match(/time=(\d+):(\d+):(\d+\.\d+)/);
+        if (timeMatch) {
+            let h = +timeMatch[1], m = +timeMatch[2], s = +timeMatch[3];
+            let seconds = h*3600 + m*60 + s;
+            task.progress = `${Math.floor(seconds)} s écoulés`;
+        }
+        let sizeMatch = msg.match(/size=\s*([\d\.]+)(\w+)/);
+        if (sizeMatch) task.fileSize = sizeMatch[1] + sizeMatch[2];
+
+        if(msg.toLowerCase().includes('ffmpeg')) {
+            task.quality = "Qualité standard (192 kbps)";
+        }
+
+        if (lastId === selectedTaskId) showTaskDetails(selectedTaskId);
+        renderTasks();
+    });
+
+    socket.on('conversionDone', (filename) => {
+        btn.disabled = false;
+
+        // On associe la tâche locale qui vient de finir
+        let lastId = [...activeConversions.keys()].pop();
+        if (!lastId) return;
+
+        let task = activeConversions.get(lastId);
+        if (!task) return;
+
+        task.status = 'Terminé';
+        task.progress = '100%';
+        task.quality = '192 kbps';
+
+        if (lastId === selectedTaskId) showTaskDetails(lastId);
+
+        renderTasks();
+
+        // Téléchargement automatique
+        const downloadUrl = `/download/${filename}`;
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        // Supprimer tâche du front après un délai (par exemple 20s)
+        setTimeout(() => {
+            removeTask(lastId);
+        }, 20000);
+    });
+
+    socket.on('conversionError', (err) => {
+        btn.disabled = false;
+        statusElem.textContent = `Erreur : ${err}`;
+
+        let lastId = [...activeConversions.keys()].pop();
+        if (lastId) {
+            let task = activeConversions.get(lastId);
+            if (task) {
+                task.status = 'Erreur';
+                if (lastId === selectedTaskId) showTaskDetails(lastId);
+            }
+            renderTasks();
+            setTimeout(() => { removeTask(lastId); }, 20000);
+        }
+    });
+
+    socket.on('updateUsers', (count) => {
+        userCountElem.textContent = count;
+    });
+
+    socket.on('updateClicks', (count) => {
+        clickCountElem.textContent = count;
+    });
+
+    // Au démarrage : sélectionne la tâche active la plus récente
+    function selectLastTask() {
+        let keys = [...activeConversions.keys()];
+        selectedTaskId = keys.length ? keys[keys.length - 1] : null;
+        showTaskDetails(selectedTaskId);
+    }
+</script>
+
+</body>
+</html>

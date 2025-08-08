@@ -367,10 +367,7 @@
             statusElem.textContent = "Veuillez saisir une URL valide.";
             return;
         }
-        if (activeConversions.size >= maxConcurrent) {
-            statusElem.textContent = `Limite de ${maxConcurrent} conversions simultanées atteinte. Veuillez patienter.`;
-            return;
-        }
+
 
         // Compteur global clics
         socket.emit('clickEvent');
@@ -387,7 +384,7 @@
         // Mémoriser mapping temporaire (on suppose un seul client, on relie par url)
         taskMap.set(clientTaskId, url);
 
-        // Remet bouton actif uniquement si convert terminé/erreur (voir plus bas)
+
     });
 
     // Variables pour router les messages à la bonne tâche

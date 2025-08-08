@@ -453,21 +453,18 @@
         }, 20000);
     });
 
-    socket.on('conversionError', (err) => {
+    socket.on('conversionError', ({id, error}) => {
         btn.disabled = false;
-        statusElem.textContent = `Erreur : ${err}`;
-
-        let lastId = [...activeConversions.keys()].pop();
-        if (lastId) {
-            let task = activeConversions.get(lastId);
-            if (task) {
-                task.status = 'Erreur';
-                if (lastId === selectedTaskId) showTaskDetails(lastId);
-            }
+        statusElem.textContent = `Erreur : ${error}`;
+        let task = activeConversions.get(id);
+        if (task) {
+            task.status = 'Erreur';
+            if (id === selectedTaskId) showTaskDetails(id);
             renderTasks();
-            setTimeout(() => { removeTask(lastId); }, 20000);
+            setTimeout(() => { removeTask(id); }, 20000);
         }
     });
+
 
     socket.on('updateUsers', (count) => {
         userCountElem.textContent = count;
